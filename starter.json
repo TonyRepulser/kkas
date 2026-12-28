@@ -166,14 +166,14 @@
 },
 {
 "id": "alytus-armour",
-"name": "Alytus Armoured Barracks",
+"name": "8th Mechanized Regiment",
 "type": "armour",
-"status": "Reserve",
+"status": "Active",
 "x": 1192.4,
 "y": 1236.6,
 "cmd": "",
 "str": "",
-"notes": ""
+"notes": "Based in Alytus."
 },
 {
 "id": "lyda-armour",
@@ -243,14 +243,14 @@
 },
 {
 "id": "taurage-border",
-"name": "Tauragė Border Post",
-"type": "border",
+"name": "15th Military Police Detachment",
+"type": "police",
 "status": "Active",
 "x": 711.3,
 "y": 844.4,
 "cmd": "",
 "str": "",
-"notes": ""
+"notes": "Based in Tauragė."
 },
 {
 "id": "semiatyciai-border",
