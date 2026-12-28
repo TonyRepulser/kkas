@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>KKAS defence map</title>
+<meta name="claude:search" content="An interactive military map of a fictional 1950s Kingdom of Lithuania. Switch between a topographic relief map, a prefecture map and an army area map, open a street plan of the capital city, search towns and bases, measure distances, and place or edit military bases. A paper-style map fills the screen beside a dark green panel. Also a defence map, base tracker or roleplay war room map.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700;800&family=Alegreya+Sans+SC:wght@700;800&display=swap">
+<style>
+:root{color-scheme:dark;--g:#0c3a26;--g2:#124a32;--ln:#2d6349;--ink:#f6f1e2;--dim:#b9cdbd;--gold:#fdb813;--red:#7d1a1e}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--g);color:var(--ink);font:16px/1.45 "Alegreya Sans","Segoe UI",sans-serif;overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#app{height:100%;display:grid;grid-template-columns:330px minmax(0,1fr)}
+#side{display:flex;flex-direction:column;border-right:3px solid var(--gold);overflow:hidden}
+#side header{padding:16px 18px 12px}
+h1{font:800 40px/1 "Alegreya Sans SC","Alegreya Sans",sans-serif;margin:0}
+#side header p{margin:5px 0 0;color:var(--dim);line-height:1.3}#side header b{color:var(--ink)}
+.modes{display:grid;grid-template-columns:1.2fr 1.1fr .9fr;margin:0 18px;border:1px solid var(--ln);border-radius:6px;overflow:hidden}
+.modes button{border:0;background:none;min-height:44px;padding:0 4px;font-weight:700}
+.modes button+button{border-left:1px solid var(--ln)}
+.modes [aria-pressed=true]{background:var(--gold);color:#1c1503}
+.find{padding:12px 18px 0;position:relative}
+input,select,textarea{width:100%;background:#082b1c;border:1px solid var(--ln);border-radius:6px;padding:9px 11px;min-height:44px}
+input::placeholder{color:#9db6a4}
+#hits{position:absolute;left:18px;right:18px;top:100%;z-index:5;background:#082b1c;border:1px solid var(--gold);border-radius:6px;overflow:auto;max-height:260px}
+#hits button{display:flex;justify-content:space-between;gap:10px;width:100%;border:0;background:none;text-align:left;padding:10px 12px;min-height:44px}
+#hits button:hover{background:var(--g2)}#hits span{color:var(--dim)}
+.lay{display:flex;flex-wrap:wrap;gap:0 14px;padding:8px 18px;border-bottom:1px solid var(--ln)}
+.lay label{display:flex;align-items:center;gap:7px;min-height:36px}
+input[type=checkbox]{width:18px;height:18px;min-height:0;accent-color:var(--gold);padding:0}
+#body{flex:1;overflow:auto;padding:12px 18px 18px}
+#body h2{font-size:20px;line-height:1.2;margin:0}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.btn{background:var(--g2);border:1px solid var(--ln);border-radius:6px;padding:0 14px;min-height:44px;font-weight:700}
+.btn.go{background:var(--gold);border-color:var(--gold);color:#1c1503}.btn.del{background:var(--red);border-color:#b54848}
+#list{list-style:none;margin:8px 0 0;padding:0}
+#list button{display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;align-items:center;width:100%;text-align:left;border:0;border-bottom:1px solid var(--ln);background:none;padding:9px 0;min-height:56px}
+#list button:hover{background:var(--g2)}
+#list small,.dim{color:var(--dim);font-size:15px}
+#list b{display:block;line-height:1.2}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;margin:14px 0}dt{color:var(--dim)}dd{margin:0;overflow-wrap:anywhere}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+form{display:grid;gap:10px}form label{display:grid;gap:3px;color:var(--dim)}form label *{color:var(--ink)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#msg{color:var(--gold);margin:8px 0 0}
+#map{position:relative;overflow:hidden;background:#8fb2c6}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+canvas.pick{cursor:crosshair}
+.zoom{position:absolute;right:14px;top:14px;display:grid;gap:6px}
+.zoom button{width:46px;min-height:46px;border-radius:6px;border:1px solid var(--ln);background:var(--g);font-weight:800;font-size:22px;display:grid;place-items:center;padding:0}
+.zoom button[aria-pressed=true]{background:var(--gold);color:#1c1503}
+.zoom svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#hint{position:absolute;left:14px;top:14px;right:76px;width:fit-content;background:var(--gold);color:#1c1503;font-weight:700;border-radius:6px;padding:9px 13px;display:flex;gap:12px;align-items:center}
+#hint button{border:0;background:#1c1503;color:#fff;border-radius:5px;min-height:34px;padding:0 12px}
+#read{position:absolute;left:0;right:0;bottom:0;background:var(--g);display:flex;flex-wrap:wrap;gap:2px 20px;padding:7px 14px;font-variant-numeric:tabular-nums;font-size:15px}
+#read b{font-weight:700}
+#load{position:absolute;inset:0;display:grid;place-content:center;gap:10px;text-align:center;background:var(--g);font-size:20px}
+#load progress{width:240px;accent-color:var(--gold)}
+@media(max-width:699px){#app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+#side{display:contents}#side header{padding:10px 16px 8px}h1{font-size:28px}#side header{display:flex;align-items:center;gap:14px}#side header p{margin:0;font-size:15px;line-height:1.25}
+#top{grid-row:1;grid-column:1}#map{grid-row:2;grid-column:1;height:calc(100% - 38vh)}#body{grid-row:2;grid-column:1;align-self:end;height:38vh;border-top:3px solid var(--gold);background:var(--g);padding:10px 16px 16px;z-index:3}
+.lay{padding:4px 16px;gap:0 12px;flex-wrap:nowrap;overflow-x:auto}.lay label{flex:none}.modes{margin:0 16px}.find{padding:8px 16px 0}#hits{left:16px;right:16px}
+#read{gap:0 14px;padding:5px 12px}}
+</style></head><body>
+<div id="app">
+<aside id="side"><div id="top" style="background:var(--g)"><header><h1>KKAS</h1><p><b lang="lt">Karalystės krašto apsaugos sistema</b><br>Kingdom's National Defence System</p></header>
+<div class="modes" role="group" aria-label="Map mode"><button id="m-topographic" data-m="topographic">Topographic</button><button id="m-prefectures" data-m="prefectures">Prefectures</button><button id="m-armies" data-m="armies">Armies</button></div>
+<div class="find"><input id="q" type="search" placeholder="Find a base, town or prefecture" aria-label="Find a base, town or prefecture" autocomplete="off"><div id="hits" hidden></div></div>
+<div class="lay" id="lay"></div></div>
+<section id="body" aria-live="polite"></section></aside>
+<main id="map"><canvas id="c" tabindex="0" aria-label="Map of the Kingdom. Drag to move, scroll to zoom, arrow keys also move it."></canvas>
+<div class="zoom"><button id="zi" aria-label="Zoom in">+</button><button id="zo" aria-label="Zoom out">−</button><button id="zh" aria-label="Show the whole Kingdom"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><button id="ms" aria-label="Measure distance" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 16 16 3l5 5L8 21zM7 12l2 2M10 9l3 3M13 6l2 2"/></svg></button></div>
+<div id="hint" hidden><span id="ht"></span><button id="hx">Done</button></div>
+<div id="read"><span id="r0">Point at the map</span></div>
+<div id="load"><span>Unrolling the map</span><progress id="pg" max="1" value="0"></progress></div></main></div>
+<script>
+{
+const $=i=>document.getElementById(i),el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
+const c=$('c'),x=c.getContext('2d');
+const TYPES={capital:'Capital',hq:'Headquarters',infantry:'Infantry',armour:'Armour',artillery:'Artillery',air:'Air base',naval:'Naval base',depot:'Supply depot',training:'Training ground',border:'Border post',radar:'Radar station',hospital:'Hospital'},STAT=['Active','Reserve','Inactive'];
+// marker drawings on a 34 x 24 box
+const GL={hq:'M9 5V20M9 5H25V13H9',infantry:'M1 1 33 23M33 1 1 23',armour:'M11 6H23A6 6 0 0 1 23 18H11A6 6 0 0 1 11 6Z',artillery:'M17 8A4 4 0 1 1 16.9 8Z',air:'M17 12 7 7V17L27 7V17Z',naval:'M17 6V19M10 14Q11 19 17 19T24 14M12 9H22',depot:'M7 18V10L17 5 27 10V18ZM13 18V13H21V18',training:'M17 4 27 19H7Z',border:'M9 20V6M25 20V6M5 10H29M5 15H29',radar:'M8 5A12 12 0 0 0 24 17ZM16 11 23 5M15 16V21M10 21H20',hospital:'M14 4H20V9H25V15H20V20H14V15H9V9H14Z',capital:''};
+const STAR=(()=>{let d='';for(let i=0;i<10;i++){const r=i%2?5.6:13,a=i*Math.PI/5;d+=(i?'L':'M')+(17+r*Math.sin(a)).toFixed(1)+' '+(12.5-r*Math.cos(a)).toFixed(1)}return d+'Z'})();
+const col=b=>b.status==='Active'?'#7d1a1e':b.status==='Reserve'?'#1f4f8a':'#66635b';
+const icon=b=>b.type==='capital'?`<svg width="38" height="30" viewBox="0 -2 34 28" aria-hidden="true"><path d="${STAR}" fill="#fdb813" stroke="#1c1503" stroke-width="1.6"/></svg>`:`<svg width="38" height="28" viewBox="-1 -1 36 26" aria-hidden="true"><rect width="34" height="24" fill="${col(b)}" stroke="#fff" stroke-width="2"/><path d="${GL[b.type]||GL.hq}" fill="${'artillery air hospital'.includes(b.type)?'#fff':'none'}" stroke="#fff" stroke-width="2"/></svg>`;
+const PC=['#e3c27a','#b8cf9b','#e6a78b','#a9c4cf','#d9b7cf','#cfd58a','#e9cfa8','#e0958a','#a7cbb4','#d6c29b','#b7b5d6'],AC=['#8fb0cf','#edbd4f','#cf8a7c'];
+const LAY=[['bases','Bases',1],['towns','Towns',1],['rivers','Rivers',1],['contours','Contours',1],['hw','Highways',1],['road','Local roads',1],['rail','Railways',1],['grid','Grid',0]],on={};
+let D,C,city=false,kv=null,place=null,pnames={},cp={},R=new Image,mode='topographic',v={s:1,x:0,y:0},cw=0,ch=0,bases=[],sel=null,pref=null,db=null,edit=false,pick=null,meas=null,draft=null,note='Loading bases',paths={},dirty=false,hov=null;
+try{Object.assign(on,JSON.parse(localStorage.getItem('dm-lay2')||'{}'))}catch{}
+LAY.forEach(([k,n,d])=>{on[k]??=!!d;const i=el('input',{type:'checkbox',id:'l-'+k,checked:on[k]});i.onchange=()=>{on[k]=i.checked;try{localStorage.setItem('dm-lay2',JSON.stringify(on))}catch{}draw()};$('lay').append(el('label',{},i,n))});
+// geometry
+const rad=Math.PI/180,ll=(px,py)=>[D.lon0+px/D.k,(2*Math.atan(Math.exp((D.mtop-py/D.k)*rad))-Math.PI/2)/rad];
+const dist=(a,b)=>{const [o,l]=ll(...a),[p,m]=ll(...b),h=Math.sin((m-l)*rad/2)**2+Math.cos(l*rad)*Math.cos(m*rad)*Math.sin((p-o)*rad/2)**2;return 12742*Math.asin(Math.sqrt(h))};
+const elev=(px,py)=>{const {st,w,d}=D.dem,a=px/st,b=py/st,i=a|0,j=b|0,f=a-i,g=b-j,q=(m,n)=>d[n*w+m]??0;return q(i,j)*(1-f)*(1-g)+q(i+1,j)*f*(1-g)+q(i,j+1)*(1-f)*g+q(i+1,j+1)*f*g};
+const mk=(a,close)=>{const p=new Path2D;a.forEach(l=>{for(let i=0;i<l.length;i+=2)i?p.lineTo(l[i],l[i+1]):p.moveTo(l[i],l[i+1]);if(close)p.closePath()});return p};
+const inside=(p,px,py)=>{x.save();x.setTransform(1,0,0,1,0,0);const r=x.isPointInPath(p,px,py,'evenodd');x.restore();return r};
+const where=(px,py)=>({p:D.pref.find((q,i)=>inside(paths.pref[i],px,py)),a:D.army.find((q,i)=>inside(paths.army[i],px,py))});
+const gref=(px,py)=>{const [o,l]=ll(px,py);return String.fromCharCode(65+Math.floor((o-19.5)/.5))+(Math.floor((57-l)/.25)+1)};
+const scr=(px,py)=>[px*v.s+v.x,py*v.s+v.y],wld=(a,b)=>[(a-v.x)/v.s,(b-v.y)/v.s];
+const min=()=>city?Math.min(cw/1300,ch/1000)*.7:Math.min(cw/1700,ch/1900)*.75,DW=()=>city?C.w:D.w,DH=()=>city?C.h:D.h;
+function clamp(){v.s=Math.min(6,Math.max(min(),v.s));const m=.5;v.x=Math.min(cw*m,Math.max(cw*(1-m)-DW()*v.s,v.x));v.y=Math.min(ch*m,Math.max(ch*(1-m)-DH()*v.s,v.y))}
+function zoom(f,a=cw/2,b=ch/2){const [p,q]=wld(a,b);v.s=Math.min(6,Math.max(min(),v.s*f));v.x=a-p*v.s;v.y=b-q*v.s;clamp();draw()}
+function home(){const b=city?[10,0,1262,1000]:[375,255,2045,2235],h=ch-38;v.s=Math.min(cw/(b[2]-b[0]),h/(b[3]-b[1]))*.95;v.x=cw/2-(b[0]+b[2])/2*v.s;v.y=h/2-(b[1]+b[3])/2*v.s;draw()}
+function fly(px,py,s=1.5){v.s=Math.max(v.s,s);v.x=cw/2-px*v.s;v.y=ch/2-py*v.s;clamp();draw()}
+function draw(){if(!dirty){dirty=true;requestAnimationFrame(()=>{dirty=false;if(D)paint()})}}
+function text(t,a,b,f,fill,halo,al='center'){x.font=f;x.textAlign=al;x.textBaseline='middle';x.lineJoin='round';if(halo){x.strokeStyle=halo;x.lineWidth=4;x.strokeText(t,a,b)}x.fillStyle=fill;x.fillText(t,a,b)}
+const OFF=[[0,0],[0,32],[0,-32],[0,56],[0,-56],[60,30],[-60,30],[60,-30],[-60,-30]];const F='"Alegreya Sans","Segoe UI",sans-serif';
+function paint(){if(city)return paintC();const r=devicePixelRatio||1,s=v.s;x.setTransform(r,0,0,r,0,0);x.fillStyle='#0a3020';x.fillRect(0,0,cw,ch);x.save();
+x.setTransform(r*s,0,0,r*s,r*v.x,r*v.y);x.beginPath();x.rect(0,0,D.w,D.h);x.clip();x.imageSmoothingQuality='high';x.drawImage(R,0,0,D.w,D.h);
+const topo=mode==='topographic',st=(p,w,q,d)=>{x.lineWidth=w/s;x.strokeStyle=q;x.setLineDash((d||[]).map(n=>n/s));x.stroke(p);x.setLineDash([])};x.lineJoin='round';
+if(topo&&on.contours){x.globalAlpha=Math.min(1,.45+s*.25);st(paths.c1,.7,'#a0622f');st(paths.c2,1.5,'#93521f');x.globalAlpha=1}
+if(mode==='prefectures')D.pref.forEach((q,i)=>{x.globalAlpha=.8;x.fillStyle=PC[i];x.fill(paths.pref[i]);x.globalAlpha=1});
+if(mode==='armies')D.army.forEach((q,i)=>{x.globalAlpha=.74;x.fillStyle=AC[i];x.fill(paths.army[i]);x.globalAlpha=1});
+x.fillStyle='#7fa9c2';x.fill(paths.lake);
+if(on.rivers){st(paths.r1,Math.min(4,1+s*1.1),'#3f7fa8')}
+{const z=Math.min(1.5,Math.max(.6,.45+s*.5));
+if(on.road){st(paths.road,3.2*z,'#7d6a4e');st(paths.road,1.7*z,'#fffaf0')}
+if(on.rail){st(paths.rail,3.6*z,'#1f1b17');x.lineCap='butt';st(paths.rail,1.8*z,'#fffaf0',[6*z,6*z])}
+if(on.hw){st(paths.hw,5.6*z,'#7d1a1e');st(paths.hw,3*z,'#fdb813')}}
+x.fillStyle='rgba(240,234,214,.62)';x.fill(paths.out,'evenodd');
+if(mode==='prefectures'){D.pref.forEach((q,i)=>st(paths.pref[i],1.6,'#4a3022'));if(pref){st(paths.pref[D.pref.indexOf(pref)],4,'#7d1a1e')}}
+if(mode==='armies')D.army.forEach((q,i)=>st(paths.army[i],2,'#fffaf0',[9,6]));
+st(paths.king,3.4,'#fff6df');st(paths.king,2,'#7d1a1e');
+x.restore();x.strokeStyle='#fdb813';x.lineWidth=2;x.strokeRect(...scr(0,0),D.w*s,D.h*s);
+x.setTransform(r,0,0,r,0,0);
+if(on.grid)grid();
+const box=[],free=(a,b,w,h)=>{const n=[a-w/2,b-h/2,a+w/2,b+h/2];if(box.some(o=>n[0]<o[2]&&n[2]>o[0]&&n[1]<o[3]&&n[3]>o[1]))return false;box.push(n);return true};
+ms=s<.35?.5:s<.62?.7:s<.95?.85:1;const vis=on.bases?bases.filter(b=>!filt||b.type===filt||b===sel):[],pos=vis.map(b=>[b,...scr(b.x,b.y)]);
+if(on.bases)spread(pos);
+pos.forEach(([b,a,q])=>box.push([a-19*ms,q-15*ms,a+19*ms,q+15*ms]));
+if(mode==='prefectures')D.pref.forEach((q,n)=>{const [a,b]=scr(q.cx,q.cy);x.font=`800 ${s>.9?26:s<.35?14:19}px ${F}`;const f=x.font,w=x.measureText(q.n).width;for(const [i,j] of OFF.map(o=>o.map(u=>u*ms)))if(inside(paths.pref[n],...wld(a+i,b+j))&&free(a+i,b+j,w,s<.35?15:22)){text(q.n,a+i,b+j,f,'#3a2015','rgba(255,250,236,.85)');break}});
+if(mode==='armies')D.army.forEach(q=>{const [a,b]=scr(q.x,q.y+(q.s==='EASTARM'?60:0));const f=`800 ${s>.9?32:22}px ${F}`;x.font=f;const w=x.measureText(q.n).width;for(const [i,j] of OFF)if(free(a+i,b+j+10,w,46)){text(q.n,a+i,b+j,f,'#2b1a10','rgba(255,250,236,.8)');text(q.st,a+i,b+j+22,`500 16px ${F}`,'#2b1a10','rgba(255,250,236,.8)');break}});
+if(on.hw&&s>.33)D.hw.forEach(([n,ls])=>{const l=ls.reduce((a,b)=>b.length>a.length?b:a);for(const t of [.5,.35,.65,.2,.8]){const i=Math.floor(l.length/2*t)*2,[a,b]=scr(l[i],l[i+1]);if(a<10||b<10||a>cw-10||b>ch-10||!free(a,b,22,18))continue;x.fillStyle='#7d1a1e';x.strokeStyle='#fff';x.lineWidth=1.6;x.beginPath();x.roundRect(a-11,b-9,22,18,4);x.fill();x.stroke();text('H'+n,a,b+.5,`800 13px ${F}`,'#fff');break}});
+// base names first, then towns
+if(on.bases)pos.forEach(([b,a,q])=>{if(s<.75&&b!==sel&&b.type!=='capital')return;const f=`700 ${b.type==='capital'?20:16}px ${F}`;x.font=f;const w=x.measureText(b.name).width;for(const [i,j] of [[7+19*ms+w/2,0],[-7-19*ms-w/2,0],[0,26],[0,-26]])if(free(a+i,q+j,w,17)){text(b.name,a+i,q+j,f,b.type==='capital'?'#5d1013':'#1c1503','rgba(255,250,236,.92)');return}});
+if(on.towns&&!(mode==='prefectures'&&s<.35))D.town.forEach(([n,px,py,k])=>{if(k>(s<.5?2:s<.95?3:4))return;const [a,b]=scr(px,py);if(a<-60||b<-20||a>cw+60||b>ch+20)return;const f=`${k<3?700:500} ${k===1?18:k===2?16:15}px ${F}`;x.font=f;const w=x.measureText(n).width;
+x.beginPath();x.arc(a,b,k<3?4:3,0,7);x.fillStyle='#fffaf0';x.fill();x.lineWidth=1.8;x.strokeStyle='#2b1a10';x.stroke();if(mode==='prefectures'&&D.pref.some(q=>q.n===n))return;
+for(const [i,j] of [[9+w/2,0],[-9-w/2,0],[0,14],[0,-14],...(k<3?[[20+w/2,0],[-20-w/2,0],[0,26],[0,-26],[24+w/2,12],[-24-w/2,12],[0,38],[0,-38]]:[])])if(free(a+i,b+j,w,15)){text(n,a+i,b+j,f,'#2b1a10','rgba(255,250,236,.85)');return}});
+pos.forEach(([b,a,q,h])=>{if(h){const [i,j]=scr(b.x,b.y);x.beginPath();x.moveTo(i,j);x.lineTo(a,q);x.lineWidth=1.5;x.strokeStyle='#1c1503';x.stroke();x.beginPath();x.arc(i,j,3,0,7);x.fillStyle='#1c1503';x.fill()}mark(b,a,q)});
+if(s>.42&&mode==='topographic')text('Baltic Sea',...scr(170,520),`500 ${20}px ${F}`,'#23506b');
+if(meas&&meas.length){x.beginPath();meas.forEach((p,i)=>{const q=scr(...p);i?x.lineTo(...q):x.moveTo(...q)});x.lineWidth=5;x.strokeStyle='#fff';x.stroke();x.lineWidth=2.5;x.strokeStyle='#7d1a1e';x.stroke();meas.forEach(p=>{const q=scr(...p);x.beginPath();x.arc(...q,5,0,7);x.fillStyle='#7d1a1e';x.fill();x.strokeStyle='#fff';x.lineWidth=2;x.stroke()})}
+if(draft&&draft.x!=null){const [a,b]=scr(draft.x,draft.y);x.beginPath();x.arc(a,b,22,0,7);x.lineWidth=3;x.strokeStyle='#fdb813';x.stroke();if(!bases.some(b=>b.id===draft.id))mark(draft,a,b)}
+scale()}
+function spread(pos){for(let n=0;n<14;n++)for(let i=0;i<pos.length;i++)for(let j=i+1;j<pos.length;j++){const p=pos[i],q=pos[j];let a=q[1]-p[1],b=q[2]-p[2];const ox=40*ms-Math.abs(a),oy=30*ms-Math.abs(b);if(ox>0&&oy>0){const fix=p[0].type==='capital'?0:q[0].type==='capital'?1:.5;if(ox<oy){const m=(a<0?-1:1)*ox;p[1]-=m*fix;q[1]+=m*(1-fix)}else{const m=(b<0?-1:1)*oy;p[2]-=m*fix;q[2]+=m*(1-fix)}p[3]=p[3]||fix>0;q[3]=q[3]||fix<1}}hitpos=pos}
+let filt='',hitpos=[],ms=1;const gp={},sp=new Path2D(STAR);
+function mark(b,a,q){x.save();x.translate(a,q);x.scale(ms,ms);x.translate(-17,-12);if(b===sel){x.fillStyle='#fdb813';x.fillRect(-5,-5,44,34)}
+if(b.type==='capital'){x.scale(1.15,1.15);x.translate(-2,-2);x.fillStyle='#fdb813';x.lineWidth=2;x.strokeStyle='#1c1503';x.lineJoin='round';x.fill(sp);x.stroke(sp)}
+else{x.fillStyle='#1c1503';x.fillRect(-2.5,-2.5,39,29);x.fillStyle=col(b);x.fillRect(0,0,34,24);x.strokeStyle='#fff';x.lineWidth=2;if(b.status!=='Active')x.setLineDash([5,3]);x.strokeRect(1,1,32,22);x.setLineDash([]);const g=gp[b.type]??=new Path2D(GL[b.type]||GL.hq);if('artillery air hospital'.includes(b.type)){x.fillStyle='#fff';x.fill(g)}x.stroke(g)}x.restore()}
+function paintC(){const r=devicePixelRatio||1,s=v.s,P=cp,st=(p,w,q,d)=>{x.lineWidth=w;x.strokeStyle=q;x.setLineDash(d||[]);x.stroke(p);x.setLineDash([])},fl=(p,q)=>{x.fillStyle=q;x.fill(p)};
+x.setTransform(r,0,0,r,0,0);x.fillStyle='#0a3020';x.fillRect(0,0,cw,ch);x.setTransform(r*s,0,0,r*s,r*v.x,r*v.y);x.lineJoin='round';x.lineCap='butt';
+fl(P.land,'#e4e3b6');st(P.land,3,'#fdb813');x.save();x.clip(P.land);P.ridge.forEach(p=>{st(p,16,'rgba(178,160,98,.28)');st(p,6,'rgba(150,122,66,.34)')});fl(P.water,'#86b0c8');st(P.water,2.4,'#3f7fa8');x.restore();
+fl(P.pave,'#d8ccb0');st(P.pave,1,'#b3a382');fl(P.green,'#b9cf95');fl(P.pool,'#8fb98a');fl(P.run,'#55534c');st(P.run,1.2,'#fffaf0');st(P.dash,2,'#fffaf0',[14,10]);st(P.path,3,'#b3a382');
+x.save();x.clip(P.land);P.road.forEach(([w,p])=>st(p,w+3,'#8f7a5a'));P.road.forEach(([w,p])=>st(p,w,'#fffaf0'));x.restore();P.bridge.forEach(p=>{st(p,15,'#5a4632');st(p,8.6,'#fffaf0')});
+C.bld.forEach(([k],i)=>{x.save();x.translate(2,2.6);fl(P.bld[i],'rgba(60,40,20,.35)');x.restore();fl(P.bld[i],k?'#7d1a1e':'#a05a45');st(P.bld[i],1,'#3d1a12')});fl(P.lite,'rgba(255,250,236,.55)');fl(P.dome,'#fdb813');st(P.dome,1.4,'#3d1a12');x.lineCap='round';st(P.tree,6,'#5f8a4c',[.1,8]);x.lineCap='butt';
+x.setTransform(r,0,0,r,0,0);{const [a,b]=scr(1010,640);x.save();x.translate(a,b);x.rotate(.03);text('Nemunas',0,0,`500 ${Math.max(16,Math.min(26,22*s))}px ${F}`,'#1d4d6b','rgba(200,222,232,.7)');x.restore()}
+const box=C.place.map(p=>{const [a,b]=scr(p.x,p.y);return[a-7,b-7,a+7,b+7]});C.place.forEach(p=>{const [a,b]=scr(p.x,p.y),f=`700 ${s<.45?14:17}px ${F}`,n=pn(p);x.beginPath();x.arc(a,b,p===place?8:5,0,7);x.fillStyle=p===place?'#fdb813':'#fffaf0';x.fill();x.lineWidth=2;x.strokeStyle='#1c1503';x.stroke();x.font=f;const w=x.measureText(n).width;for(const [i,j] of [[0,-18],[0,18],[13+w/2,0],[-13-w/2,0],[30,-30],[-30,-30]]){const q=[a+i-w/2,b+j-9,a+i+w/2,b+j+9];if(box.some(o=>q[0]<o[2]&&q[2]>o[0]&&q[1]<o[3]&&q[3]>o[1]))continue;box.push(q);text(n,a+i,b+j,f,'#1c1503','rgba(255,250,236,.92)');break}})}
+const pn=p=>pnames[p.id]?.name||p.n;
+function setCity(o,h=true){if(o&&!C)return;if(o===city)return;pick=null;stopM();hint();draft=null;place=null;if(o){kv={...v};city=true;home();$('read').replaceChildren(el('span',{textContent:'City of Altenraga, traced from your picture'}))}else{city=false;if(kv)v=kv;$('read').replaceChildren(el('span',{textContent:'Point at the map'}))}
+$('lay').hidden=city;$('ms').hidden=city;document.querySelectorAll('.modes button').forEach(b=>b.setAttribute('aria-pressed',!city&&b.dataset.m===mode));if(h)try{location.hash=city?'altenraga':mode}catch{}panel();draw()}
+function cityPanel(B){B.append(btn('Back to the Kingdom',()=>setCity(false)));
+if(place){const p=place,o=pnames[p.id]||{},d=el('p',{textContent:o.notes||p.d||'No notes yet.',style:'margin:8px 0 0;overflow-wrap:anywhere'});B.append(el('h2',{textContent:pn(p),style:'margin-top:14px'}),d);
+if(edit){const n=el('input',{id:'p-name',value:pn(p),maxLength:60,required:true}),t=el('textarea',{id:'p-notes',rows:3,maxLength:600,value:o.notes||p.d}),m=el('p',{id:'msg'}),f=el('form',{style:'margin-top:14px'},el('label',{},'Name',n),el('label',{},'Notes',t),m,el('div',{className:'acts',style:'margin:0'},el('button',{className:'btn go',textContent:'Save',type:'submit'}),btn('All places',()=>{place=null;panel();draw()})));f.onsubmit=async e=>{e.preventDefault();const q={name:n.value.trim()||p.n,notes:t.value.trim()};try{await db.doc('places/'+p.id).set(q);pnames[p.id]=q;place=null;panel();draw()}catch{m.textContent='That did not save. Check that you have edit access and try again.'}};B.append(f)}else B.append(el('div',{className:'acts'},btn('All places',()=>{place=null;panel();draw()})));return}
+B.append(el('h2',{textContent:'Altenraga',style:'margin-top:14px'}),el('p',{className:'dim',style:'margin:4px 0 0',textContent:edit?'Capital of the Kingdom. The place names are stand-ins: choose one to rename it.':'Capital of the Kingdom.'}));
+const u=el('ul',{id:'list'});C.place.forEach(p=>{const k=el('button',{type:'button',style:'grid-template-columns:minmax(0,1fr)',onclick:()=>{place=p;fly(p.x,p.y,1.1);panel()}},el('b',{textContent:pn(p)}));u.append(el('li',{},k))});B.append(u)}
+function grid(){const gc='rgba(30,40,60,.42)';const Y=l=>(D.mtop-Math.log(Math.tan(Math.PI/4+l*rad/2))/rad)*D.k;
+for(let o=19.5,i=0;o<28.6;o+=.5,i++){const a=scr((o-D.lon0)*D.k,0)[0];x.strokeStyle=gc;x.lineWidth=1;x.beginPath();x.moveTo(a,0);x.lineTo(a,ch);x.stroke();const m=a+.25*D.k*v.s;if(m>8&&m<cw-70)text(String.fromCharCode(65+i),m,ch-52,`700 15px ${F}`,'#1c2b40','rgba(255,250,236,.9)')}
+for(let l=57,i=1;l>52.1;l-=.25,i++){const a=scr(0,Y(l))[1],b=scr(0,Y(l-.25))[1];x.strokeStyle=gc;x.lineWidth=1;x.beginPath();x.moveTo(0,a);x.lineTo(cw,a);x.stroke();if(b-a>17||i%2)text(i,13,(a+b)/2,`700 15px ${F}`,'#1c2b40','rgba(255,250,236,.9)')}}
+function scale(){const [a,b]=[wld(cw/2,ch/2),wld(cw/2+100,ch/2)],km=dist(a,b)/100;let n=1;for(const q of [1,2,5,10,20,25,50,100])if(q/km<150)n=q;const w=n/km,X=cw-18-w,Y=ch-($('read').offsetHeight+16);x.fillStyle='rgba(255,250,236,.85)';x.fillRect(X-8,Y-24,w+16,32);x.fillStyle='#1c1503';x.fillRect(X,Y-2,w,4);x.fillRect(X,Y-7,2,9);x.fillRect(X+w-2,Y-7,2,9);text(n+' km',X+w/2,Y-13,`700 14px ${F}`,'#1c1503')}
+// panel
+const saved=()=>db||edit;
+function panel(){const B=$('body'),keep=B.scrollTop;if(city&&place&&B.contains(document.activeElement)&&document.activeElement.id?.startsWith('p-'))return;if(draft)return form();B.textContent='';if(city)return cityPanel(B);
+if(sel){const b=sel,w=where(b.x,b.y),g=ll(b.x,b.y),d=el('dl'),add=(t,s)=>s&&d.append(el('dt',{textContent:t}),el('dd',{textContent:s}));const h=el('div',{className:'row',style:'justify-content:flex-start;margin-top:12px'});h.innerHTML=icon(b);h.append(el('h2',{textContent:b.name}));
+add('Type',TYPES[b.type]);if(b.type!=='capital')add('Status',b.status);add('Commander',b.cmd);add('Strength',b.str);add('Prefecture',w.p?.n);add('Army',w.a?.n);add('Grid square',gref(b.x,b.y));add('Position',g[1].toFixed(2)+'° N, '+g[0].toFixed(2)+'° E');add('Height','about '+Math.max(0,Math.round(elev(b.x,b.y)/5)*5)+' m');add('Notes',b.notes);
+B.append(btn('All bases',()=>{sel=null;panel();draw()}),h,d);if(b.type==='capital'&&C)B.append(btn('Open city map',()=>setCity(true),'go'));if(edit)B.append(el('div',{className:'acts'},btn('Edit',()=>{draft={...b};panel();draw()},'go'),btn('Move on map',()=>arm(b))));return}
+if(pref){const q=pref,n=bases.filter(b=>where(b.x,b.y).p===q),d=el('dl'),add=(t,s)=>d.append(el('dt',{textContent:t}),el('dd',{textContent:s}));add('Seat',q.n);add('Area','about '+(Math.round(q.km/100)*100).toLocaleString('en')+' km²');add('Army',where(q.x,q.y).a?.n||'');add('Bases',n.length?String(n.length):'None yet');
+B.append(btn('All bases',()=>{pref=null;panel();draw()}),el('h2',{textContent:q.n+' prefecture',style:'margin-top:12px'}),d,list(n));return}
+const H=el('div',{className:'row'},el('h2',{textContent:'Bases'}));if(edit)H.append(btn('Add base',()=>arm(null),'go'));B.append(H);const ty=Object.keys(TYPES).filter(t=>bases.some(b=>b.type===t)),fl=el('select',{id:'flt',ariaLabel:'Show which bases',style:'margin-top:10px'});fl.append(new Option('All types ('+bases.length+')',''));ty.forEach(t=>fl.append(new Option(TYPES[t]+' ('+bases.filter(b=>b.type===t).length+')',t)));fl.value=ty.includes(filt)?filt:filt='';fl.onchange=()=>{filt=fl.value;panel();draw()};B.append(fl);if(note)B.append(el('p',{className:'dim',textContent:note,style:'margin:6px 0 0'}));B.append(list(bases.filter(b=>!filt||b.type===filt)));B.scrollTop=keep}
+const btn=(t,f,k='')=>el('button',{className:'btn '+k,textContent:t,type:'button',onclick:f});
+function list(a){const o=Object.keys(TYPES),u=el('ul',{id:'list'});[...a].sort((p,q)=>STAT.indexOf(p.status)-STAT.indexOf(q.status)||o.indexOf(p.type)-o.indexOf(q.type)||p.name.localeCompare(q.name)).forEach(b=>{const k=el('button',{type:'button',onclick:()=>{pref=null;sel=b;fly(b.x,b.y);panel()}});k.innerHTML=icon(b);k.append(el('span',{},el('b',{textContent:b.name}),el('small',{textContent:(b.type==='capital'?TYPES[b.type]:TYPES[b.type]+', '+b.status.toLowerCase())+(where(b.x,b.y).p?', '+where(b.x,b.y).p.n:'')})));u.append(el('li',{},k))});return u}
+function form(){const B=$('body');B.textContent='';const f=el('form'),fresh=!bases.some(b=>b.id===draft.id),I=(k,l,e)=>{e.id='f-'+k;e.value=draft[k]||'';e.oninput=()=>{draft[k]=e.value;draw()};return el('label',{},l,e)},S=(k,l,o)=>{const e=el('select');o.forEach(([a,b])=>e.append(new Option(b,a)));return I(k,l,e)};
+const m=el('p',{id:'msg'});f.append(el('h2',{textContent:fresh?'New base':'Edit base'}),I('name','Name',el('input',{required:true,maxLength:80})),el('div',{className:'two'},S('type','Type',Object.entries(TYPES)),S('status','Status',STAT.map(s=>[s,s]))),I('cmd','Commander',el('input',{maxLength:80})),I('str','Strength',el('input',{maxLength:60,placeholder:'For example 40 soldiers'})),I('notes','Notes',el('textarea',{rows:3,maxLength:600})),m);
+const a=el('div',{className:'acts'},el('button',{className:'btn go',textContent:'Save',type:'submit'}),btn('Cancel',()=>{draft=null;panel();draw()}));
+if(!fresh){let sure=false;const d=btn('Delete',async()=>{if(!sure){sure=true;d.textContent='Really delete?';return}try{await db.doc('bases/'+draft.id).delete();draft=sel=null;panel();draw()}catch{m.textContent='That did not delete. Try again.'}},'del');a.append(d)}
+f.append(a);f.onsubmit=async e=>{e.preventDefault();if(!draft.name.trim())return;const {id,...o}=draft;o.name=o.name.trim();try{await db.doc('bases/'+id).set(o);sel=bases.find(b=>b.id===id)||{id,...o};if(!bases.includes(sel))bases.push(sel);else Object.assign(sel,o);draft=null;panel();draw()}catch{m.textContent='That did not save. Check that you have edit access and try again.'}};B.append(f)}
+// modes and tools
+function hint(t){$('hint').hidden=!t;$('ht').textContent=t||'';c.classList.toggle('pick',!!t)}
+function arm(b){stopM();pick=b||'new';hint(b?'Tap the new place for '+b.name:'Tap the map where the base should go')}
+function stopM(){meas=null;$('ms').setAttribute('aria-pressed','false')}
+$('hx').onclick=()=>{pick=null;stopM();hint();draw()};
+$('ms').onclick=()=>{pick=null;if(meas)stopM(),hint();else{meas=[];$('ms').setAttribute('aria-pressed','true');hint('Tap two or more points to measure')}draw()};
+function setMode(m,h=true){if(m==='altenraga'){setCity(true,h);return}if(city)setCity(false,false);mode=['topographic','prefectures','armies'].includes(m)?m:'topographic';document.querySelectorAll('.modes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===mode));if(h)try{location.hash=mode}catch{}if(mode!=='prefectures'&&pref){pref=null;panel()}draw()}
+document.querySelectorAll('.modes button').forEach(b=>b.onclick=()=>setMode(b.dataset.m));addEventListener('hashchange',()=>setMode(location.hash.slice(1),false));
+$('zi').onclick=()=>zoom(1.5);$('zo').onclick=()=>zoom(1/1.5);$('zh').onclick=home;
+async function tap(a,b){const p=wld(a,b).map(n=>Math.round(n*10)/10);if(city){const o=C.place.map(q=>[q,Math.hypot(...scr(q.x,q.y).map((n,i)=>n-[a,b][i]))]).sort((m,n)=>m[1]-n[1])[0];place=o[1]<32?o[0]:null;if(document.activeElement!==c)document.activeElement?.blur();panel();draw();return}
+if(pick){const q=pick;if(!inside(paths.king,...p)){hint('That is outside the Kingdom. Tap inside the border');return}pick=null;hint();if(q==='new'){sel=pref=null;draft={id:'b'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:'',type:'infantry',status:'Active',cmd:'',str:'',notes:'',x:p[0],y:p[1]};panel();draw();$('f-name').focus()}
+else{const {id,...o}=q;o.x=p[0];o.y=p[1];try{await db.doc('bases/'+id).set(o);Object.assign(q,o);panel();draw()}catch{note='The move did not save. Try again.';sel=null;panel()}}return}
+if(meas){meas.push(p);let d=0;for(let i=1;i<meas.length;i++)d+=dist(meas[i-1],meas[i]);hint(meas.length<2?'Tap the next point':d.toFixed(d<100?1:0)+' km');draw();return}
+if(draft)return;const h=on.bases&&hitpos.filter(q=>Math.abs(q[1]-a)<24&&Math.abs(q[2]-b)<20).sort((m,n)=>Math.hypot(m[1]-a,m[2]-b)-Math.hypot(n[1]-a,n[2]-b))[0];
+if(h){sel=h[0];pref=null}else{sel=null;pref=mode==='prefectures'?where(...p).p||null:null}panel();draw()}
+function read(a,b){if(city)return;const p=wld(a,b);if(p[0]<0||p[1]<0||p[0]>=D.w-1||p[1]>=D.h-1)return;const g=ll(...p),w=where(...p),o=[g[1].toFixed(2)+'° N, '+g[0].toFixed(2)+'° E','Grid '+gref(...p)];if(w.p)o.push('about '+Math.max(0,Math.round(elev(...p)/5)*5)+' m',w.p.n+' prefecture',w.a?.n);$('read').replaceChildren(...o.filter(Boolean).map(t=>el('span',{textContent:t})))}
+const pts=new Map;let mv=0,pd=0;
+c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.offsetX,e.offsetY]);if(pts.size===1)mv=0;pd=0};
+c.onpointermove=e=>{if(!D)return;read(e.offsetX,e.offsetY);const o=pts.get(e.pointerId);if(!o)return;const n=[e.offsetX,e.offsetY];pts.set(e.pointerId,n);if(pts.size===1){mv+=Math.hypot(n[0]-o[0],n[1]-o[1]);if(mv>5){v.x+=n[0]-o[0];v.y+=n[1]-o[1];clamp();draw()}}else{mv=99;const [p,q]=[...pts.values()],d=Math.hypot(p[0]-q[0],p[1]-q[1]);if(pd)zoom(d/pd,(p[0]+q[0])/2,(p[1]+q[1])/2);pd=d}};
+c.onpointerup=e=>{const k=pts.size;pts.delete(e.pointerId);pd=0;if(D&&k===1&&mv<=5){read(e.offsetX,e.offsetY);tap(e.offsetX,e.offsetY)}};c.onpointercancel=e=>{pts.delete(e.pointerId);pd=0};
+c.addEventListener('wheel',e=>{e.preventDefault();if(D)zoom(Math.exp(-e.deltaY*(e.deltaMode?.05:.0016)),e.offsetX,e.offsetY)},{passive:false});
+c.onkeydown=e=>{const m={ArrowLeft:[60,0],ArrowRight:[-60,0],ArrowUp:[0,60],ArrowDown:[0,-60]}[e.key];if(m){v.x+=m[0];v.y+=m[1];clamp();draw();e.preventDefault()}else if(e.key==='+'||e.key==='=')zoom(1.4);else if(e.key==='-')zoom(1/1.4)};
+// search
+const plain=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+$('q').oninput=()=>{const q=plain($('q').value.trim()),h=$('hits');h.textContent='';if(!q||!D){h.hidden=true;return}
+const r=[...bases.map(b=>[b.name,TYPES[b.type],()=>{pref=null;sel=b;fly(b.x,b.y)}]),...C.place.map(p=>[pn(p),'Altenraga',()=>{setCity(true);place=p;fly(p.x,p.y,1.1)}]),...D.town.map(t=>[t[0],'Town',()=>{sel=pref=null;fly(t[1],t[2],1.8)}]),...D.pref.map(p=>[p.n+' prefecture','Prefecture',()=>{setMode('prefectures');sel=null;pref=p;fly(p.cx,p.cy,.9)}])].filter(a=>plain(a[0]).includes(q)).sort((a,b)=>plain(b[0]).startsWith(q)-plain(a[0]).startsWith(q)).slice(0,8);
+if(!r.length)h.append(el('p',{textContent:'Nothing by that name',style:'margin:10px 12px'}));r.forEach(([n,t,f])=>h.append(el('button',{type:'button',onclick:()=>{draft=null;if(t!=='Altenraga')setCity(false);f();h.hidden=true;$('q').value='';panel();draw()}},n,el('span',{textContent:t}))));h.hidden=false};
+$('q').onkeydown=e=>{if(e.key==='Enter')$('hits').querySelector('button')?.click();if(e.key==='Escape'){$('q').value='';$('hits').hidden=true}};
+addEventListener('pointerdown',e=>{if(!e.target.closest('.find'))$('hits').hidden=true});
+const ro=new ResizeObserver(()=>{const a=cw,r=devicePixelRatio||1;cw=c.clientWidth;ch=c.clientHeight;c.width=cw*r;c.height=ch*r;if(D){if(!a)home();else{clamp();draw()}}});ro.observe($('map'));
+// load
+async function get(u,sz,f){const r=await fetch(u);if(!r.ok)throw 0;const rd=r.body.getReader(),k=[];let n=0;for(;;){const {done,value}=await rd.read();if(done)break;k.push(value);n+=value.length;f(Math.min(1,n/sz))}return new Blob(k)}
+async function load(){const p=[0,0],up=()=>$('pg').value=(p[0]+p[1])/2;
+try{const [m]=await Promise.all([get('map.json',760000,n=>{p[0]=n;up()}),get('relief.jpg',420000,n=>{p[1]=n;up()}).then(b=>{R.src=URL.createObjectURL(b);return R.decode()})]);const q=JSON.parse(await m.text());C=await(await fetch('city.json')).json();{const o=k=>mk([C[k]],1),a=(k,z=1)=>mk(C[k],z);cp={land:o('land'),water:o('water'),pave:a('pave'),green:a('green'),pool:a('pool'),run:a('run'),dash:a('dash',0),path:a('path',0),lite:a('lite'),dome:a('dome'),tree:a('tree',0),ridge:C.ridge.map(l=>mk([l])),road:C.road.map(([w,l])=>[w,mk([l])]),bridge:C.bridge.map(l=>mk([l])),bld:C.bld.map(([k,l])=>mk([l],1))}}
+paths={king:mk(q.kingdom,1),lake:mk(q.lake,1),r1:mk(q.river.map(r=>r[2])),c1:mk(q.cont.filter(a=>a[0]%100).map(a=>a[1])),c2:mk(q.cont.filter(a=>!(a[0]%100)).map(a=>a[1])),pref:q.pref.map(a=>mk(a.p,1)),army:q.army.map(a=>mk(a.p,1))};
+paths.out=new Path2D;paths.out.rect(0,0,q.w,q.h);paths.out.addPath(paths.king);
+q.pref.forEach(a=>{const l=a.p.reduce((m,n)=>n.length>m.length?n:m);let A=0,X=0,Y=0;for(let i=0;i<l.length;i+=2){const j=(i+2)%l.length,k=l[i]*l[j+1]-l[j]*l[i+1];A+=k;X+=(l[i]+l[j])*k;Y+=(l[i+1]+l[j+1])*k}a.cx=X/A/3;a.cy=Y/A/3+34});
+{const n=await(await fetch('net.json')).json();paths.hw=mk(n.hw.flatMap(a=>a[1]));paths.road=mk(n.road);paths.rail=mk(n.rail);q.hw=n.hw}
+D=q;$('load').remove();if(cw)home();panel();document.fonts?.ready.then(draw)}catch(e){console.error(e);$('load').textContent='The map did not load. Reload the page to try again.'}}
+const clean=(id,o)=>({id,name:String(o.name||'Unnamed'),type:TYPES[o.type]?o.type:'hq',status:STAT.includes(o.status)?o.status:'Active',cmd:String(o.cmd||''),str:String(o.str||''),notes:String(o.notes||''),x:+o.x||0,y:+o.y||0});
+function setB(a){const s=sel?.id;bases=a;sel=bases.find(b=>b.id===s)||null;if(D){if(!draft)panel();draw()}}
+async function copy(){try{const a=await(await fetch('starter.json')).json();if(!db||!live){note='';setB(a.map(o=>clean(o.id,o)))}}catch{}}
+let live=false;
+async function store(){const t=setTimeout(()=>{if(!live)copy()},6000);db=await window.claude?.use?.('db')||null;if(!db){clearTimeout(t);return copy()}
+const u=await window.claude.use('user').catch(()=>null);edit=(await u?.canEdit?.())??false;
+db.collection('places').onSnapshot(s=>{pnames=Object.fromEntries(s.docs.map(d=>{const o=d.data();return[d.id,{name:String(o.name||''),notes:String(o.notes||'')}]}));if(city&&D){panel();draw()}},()=>{});
+db.collection('bases').onSnapshot(s=>{if(s.metadata?.fromCache&&!s.docs.length)return;live=true;clearTimeout(t);note=s.docs.length?'':edit?'No bases yet. Press Add base, then tap the map.':'No bases have been placed yet.';setB(s.docs.map(d=>clean(d.id,d.data())))},()=>{if(!live)copy()})}
+const h=window.claude?.hot;h?.snapshot?.(()=>({v,draft,city}));
+setMode(location.hash.slice(1),false);load().then(()=>{if(location.hash==='#altenraga')setCity(true,false);const go=d=>{if(d?.v&&D&&!!d.city===city){v=d.v;draft=d.draft||null;panel();draw()}};h?.ready?h.ready(go):go(h?.data)});store();
+}
+</script></body></html>
